@@ -64,4 +64,6 @@ if __name__ == "__main__":
     commands = {"create": create, "show": show, "queries": queries, "backup": backup}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
         sys.exit(__doc__)
+    if sys.argv[1] != "create" and not DB.exists():
+        sys.exit("Сначала создайте базу: python sql/db.py create")
     commands[sys.argv[1]]()

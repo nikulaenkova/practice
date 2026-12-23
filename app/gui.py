@@ -42,8 +42,17 @@ class TaskWindow(ttk.Frame):
         self.status = tk.Label(self, anchor="w")
         self.status.pack(fill="x", pady=(10, 0))
         self.pack(fill="both", expand=True)
-        if path.exists():
-            self.open_file(path)
+        if path.exists() and not self.open_file(path):
+            self.keep_broken_file()
+
+    def keep_broken_file(self):
+        """Переименовывает повреждённый файл, чтобы сохранение его не затёрло."""
+        copy = self.path.with_suffix(".bad")
+        try:
+            self.path.replace(copy)
+        except OSError:
+            return
+        self.show(f"Ошибка: файл задач повреждён, он сохранён как {copy.name}", error=True)
 
     def show(self, text, error=False):
         self.status.config(text=text, fg="#b00020" if error else "#1b5e20")
@@ -87,6 +96,7 @@ class TaskWindow(ttk.Frame):
             task = self.tasks[number]
             task["done"] = not task.get("done")
             self.refresh()
+            self.table.selection_set(str(number))  # задача остаётся выбранной
             self.show("Задача выполнена" if task["done"] else "Отметка снята")
 
     def save(self):
@@ -107,7 +117,8 @@ class TaskWindow(ttk.Frame):
             self.tasks = load_tasks(path)
         except TaskError as error:
             self.show(f"Ошибка: {error}", error=True)
-            return
+            return False
         self.path = path  # сохраняем туда же, откуда открыли
         self.refresh()
         self.show(f"Открыто задач: {len(self.tasks)}")
+        return True

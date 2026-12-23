@@ -28,12 +28,13 @@ class AppTest(unittest.TestCase):
 
     def test_wrong_date(self):
         """Несуществующая дата не принимается"""
-        with self.assertRaises(TaskError):
-            make_task("Задача", "31.02.2026")
+        for due in ("31.02.2026", "1.1.2026", "01.01.0026"):
+            with self.subTest(due=due), self.assertRaises(TaskError):
+                make_task("Задача", due)
 
     def test_wrong_file(self):
         """Файл другого формата не открывается"""
-        for content in ("просто текст".encode(), b"\x89PNG\r\n", b"{}", b"null", b'[{"title": "a"}]'):
+        for content in ("просто текст".encode(), b"\x89PNG\r\n", b"{}", b"null", b'[{"title": "a"}]', b'[{"title": "", "due": ""}]', b"[1]"):
             with self.subTest(content=content):
                 self.path.write_bytes(content)
                 with self.assertRaises(TaskError):
@@ -49,7 +50,7 @@ class AppTest(unittest.TestCase):
 
     def test_broken_user_file(self):
         """Повреждённый файл пользователя даёт понятную ошибку"""
-        for content in ("", "{}"):
+        for content in ("", "{}", '{"login": "student", "salt": "00", "hash": 5}'):
             with self.subTest(content=content):
                 self.path.write_text(content, encoding="utf-8")
                 with self.assertRaises(AuthError):

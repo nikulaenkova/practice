@@ -23,8 +23,11 @@ def create_user(path, login, password):
         raise AuthError(f"Пароль должен быть не короче {MIN_PASSWORD} символов")
     salt = os.urandom(16)
     user = {"login": login, "salt": salt.hex(), "hash": hash_password(password, salt)}
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump(user, file)
+    try:
+        with open(path, "w", encoding="utf-8") as file:
+            json.dump(user, file)
+    except OSError:
+        raise AuthError("Не удалось записать файл пользователя")
 
 
 def check_user(path, login, password):
@@ -32,9 +35,9 @@ def check_user(path, login, password):
         with open(path, encoding="utf-8") as file:
             user = json.load(file)
         found = hash_password(password, bytes.fromhex(user["salt"]))
-        saved_login, saved_hash = user["login"], user["hash"]
+        saved_login, saved_hash = user["login"], str(user["hash"])
     except (OSError, ValueError, KeyError, TypeError):
         raise AuthError("Файл пользователя повреждён")
     # одно сообщение на обе ошибки: не подсказываем, что именно неверно
-    if login.strip() != saved_login or not hmac.compare_digest(found, saved_hash):
+    if login.strip() != saved_login or not hmac.compare_digest(found.encode(), saved_hash.encode()):
         raise AuthError("Неверный логин или пароль")
