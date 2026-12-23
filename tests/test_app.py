@@ -47,6 +47,14 @@ class AppTest(unittest.TestCase):
             check_user(self.path, "student", "other-value")
         self.assertNotIn("long-test-value", self.path.read_text(encoding="utf-8"))
 
+    def test_broken_user_file(self):
+        """Повреждённый файл пользователя даёт понятную ошибку"""
+        for content in ("", "{}"):
+            with self.subTest(content=content):
+                self.path.write_text(content, encoding="utf-8")
+                with self.assertRaises(AuthError):
+                    check_user(self.path, "student", "long-test-value")
+
 
 if __name__ == "__main__":
     unittest.main()

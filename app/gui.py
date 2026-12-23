@@ -1,5 +1,6 @@
 """Окно со списком задач."""
 import tkinter as tk
+from pathlib import Path
 from tkinter import filedialog, ttk
 
 from app.storage import TaskError, load_tasks, make_task, save_tasks
@@ -89,13 +90,17 @@ class TaskWindow(ttk.Frame):
             self.show("Задача выполнена" if task["done"] else "Отметка снята")
 
     def save(self):
-        save_tasks(self.path, self.tasks)
-        self.show(f"Сохранено задач: {len(self.tasks)}")
+        try:
+            save_tasks(self.path, self.tasks)
+        except OSError:
+            self.show("Ошибка: не удалось записать файл. Проверьте, что он доступен", error=True)
+            return
+        self.show(f"Сохранено задач: {len(self.tasks)}. Файл: {self.path.name}")
 
     def choose_file(self):
         name = filedialog.askopenfilename(filetypes=[("Файлы задач", "*.json"), ("Все файлы", "*.*")])
         if name:
-            self.open_file(name)
+            self.open_file(Path(name))
 
     def open_file(self, path):
         try:
@@ -103,5 +108,6 @@ class TaskWindow(ttk.Frame):
         except TaskError as error:
             self.show(f"Ошибка: {error}", error=True)
             return
+        self.path = path  # сохраняем туда же, откуда открыли
         self.refresh()
         self.show(f"Открыто задач: {len(self.tasks)}")

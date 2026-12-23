@@ -16,6 +16,7 @@ def hash_password(password, salt):
 
 
 def create_user(path, login, password):
+    login = login.strip()
     if not login:
         raise AuthError("Введите логин")
     if len(password) < MIN_PASSWORD:
@@ -27,9 +28,13 @@ def create_user(path, login, password):
 
 
 def check_user(path, login, password):
-    with open(path, encoding="utf-8") as file:
-        user = json.load(file)
-    found = hash_password(password, bytes.fromhex(user["salt"]))
+    try:
+        with open(path, encoding="utf-8") as file:
+            user = json.load(file)
+        found = hash_password(password, bytes.fromhex(user["salt"]))
+        saved_login, saved_hash = user["login"], user["hash"]
+    except (OSError, ValueError, KeyError, TypeError):
+        raise AuthError("Файл пользователя повреждён")
     # одно сообщение на обе ошибки: не подсказываем, что именно неверно
-    if login != user["login"] or not hmac.compare_digest(found, user["hash"]):
+    if login.strip() != saved_login or not hmac.compare_digest(found, saved_hash):
         raise AuthError("Неверный логин или пароль")
