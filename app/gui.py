@@ -33,6 +33,7 @@ class TaskWindow(ttk.Frame):
         self.buttons.pack(fill="x")
         ttk.Button(self.buttons, text="Открыть файл", command=self.choose_file).pack(side="left")
         ttk.Button(self.buttons, text="Сохранить", command=self.save).pack(side="left", padx=8)
+        ttk.Button(self.buttons, text="Удалить", command=self.delete).pack(side="left")
 
         self.status = tk.Label(self, anchor="w")
         self.status.pack(fill="x", pady=(10, 0))
@@ -59,6 +60,21 @@ class TaskWindow(ttk.Frame):
         self.title_entry.delete(0, "end")
         self.due_entry.delete(0, "end")
         self.show("Задача добавлена. Не забудьте сохранить")
+
+    def selected(self):
+        """Номер выбранной задачи или None, если ничего не выбрано."""
+        rows = self.table.selection()
+        if not rows:
+            self.show("Ошибка: сначала выберите задачу в списке", error=True)
+            return None
+        return int(rows[0])
+
+    def delete(self):
+        number = self.selected()
+        if number is not None:
+            task = self.tasks.pop(number)
+            self.refresh()
+            self.show(f"Удалена задача: {task['title']}")
 
     def save(self):
         save_tasks(self.path, self.tasks)
