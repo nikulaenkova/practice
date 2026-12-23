@@ -22,6 +22,10 @@ def make_task(title, due):
     return {"title": title, "due": due, "done": False}
 
 
+def is_task(item):
+    return isinstance(item, dict) and all(isinstance(item.get(key), str) for key in ("title", "due"))
+
+
 def save_tasks(path, tasks):
     with open(path, "w", encoding="utf-8") as file:
         json.dump(tasks, file, ensure_ascii=False, indent=2)
@@ -30,8 +34,11 @@ def save_tasks(path, tasks):
 def load_tasks(path):
     try:
         with open(path, encoding="utf-8") as file:
-            return json.load(file)
+            tasks = json.load(file)
     except FileNotFoundError:
         raise TaskError("Файл не найден")
     except ValueError:  # не JSON или не текст в UTF-8
         raise TaskError("Это не файл задач: внутри не JSON")
+    if not isinstance(tasks, list) or not all(is_task(task) for task in tasks):
+        raise TaskError("В файле нет списка задач")
+    return tasks

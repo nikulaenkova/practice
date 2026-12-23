@@ -33,7 +33,7 @@ class AppTest(unittest.TestCase):
 
     def test_wrong_file(self):
         """Файл другого формата не открывается"""
-        for content in ("просто текст".encode(), b"\x89PNG\r\n"):
+        for content in ("просто текст".encode(), b"\x89PNG\r\n", b"{}", b"null", b'[{"title": "a"}]'):
             with self.subTest(content=content):
                 self.path.write_bytes(content)
                 with self.assertRaises(TaskError):
