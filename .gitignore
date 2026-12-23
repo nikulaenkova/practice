@@ -8,3 +8,5 @@ data/
 *.db
 # Настройки редактора
 .vscode/
+# Резервная копия базы: её создаёт sql/db.py
+sql/backup.sql
