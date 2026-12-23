@@ -33,5 +33,5 @@ def load_tasks(path):
             return json.load(file)
     except FileNotFoundError:
         raise TaskError("Файл не найден")
-    except json.JSONDecodeError:
+    except ValueError:  # не JSON или не текст в UTF-8
         raise TaskError("Это не файл задач: внутри не JSON")

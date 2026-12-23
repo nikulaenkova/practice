@@ -32,10 +32,12 @@ class AppTest(unittest.TestCase):
             make_task("Задача", "31.02.2026")
 
     def test_wrong_file(self):
-        """Файл не в формате JSON не открывается"""
-        self.path.write_text("просто текст", encoding="utf-8")
-        with self.assertRaises(TaskError):
-            load_tasks(self.path)
+        """Файл другого формата не открывается"""
+        for content in ("просто текст".encode(), b"\x89PNG\r\n"):
+            with self.subTest(content=content):
+                self.path.write_bytes(content)
+                with self.assertRaises(TaskError):
+                    load_tasks(self.path)
 
     def test_login(self):
         """Верный пароль подходит, неверный нет, в файле пароля нет"""
