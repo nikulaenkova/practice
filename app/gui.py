@@ -22,10 +22,12 @@ class TaskWindow(ttk.Frame):
         self.due_entry.grid(row=1, column=1, padx=8)
         ttk.Button(form, text="Добавить", command=self.add).grid(row=1, column=2)
 
-        self.table = ttk.Treeview(self, columns=("title", "due"), show="headings", height=9)
+        self.table = ttk.Treeview(self, columns=("title", "due", "done"), show="headings", height=9)
         self.table.heading("title", text="Задача")
         self.table.heading("due", text="Срок")
-        self.table.column("title", width=370)
+        self.table.heading("done", text="Готово")
+        self.table.column("done", width=70, anchor="center")
+        self.table.column("title", width=330)
         self.table.column("due", width=110, anchor="center")
         self.table.pack(fill="both", expand=True, pady=10)
 
@@ -34,6 +36,7 @@ class TaskWindow(ttk.Frame):
         ttk.Button(self.buttons, text="Открыть файл", command=self.choose_file).pack(side="left")
         ttk.Button(self.buttons, text="Сохранить", command=self.save).pack(side="left", padx=8)
         ttk.Button(self.buttons, text="Удалить", command=self.delete).pack(side="left")
+        ttk.Button(self.buttons, text="Готово", command=self.toggle_done).pack(side="left", padx=8)
 
         self.status = tk.Label(self, anchor="w")
         self.status.pack(fill="x", pady=(10, 0))
@@ -47,7 +50,7 @@ class TaskWindow(ttk.Frame):
     def refresh(self):
         self.table.delete(*self.table.get_children())
         for number, task in enumerate(self.tasks):
-            self.table.insert("", "end", iid=number, values=(task["title"], task["due"]))
+            self.table.insert("", "end", iid=number, values=(task["title"], task["due"], "да" if task.get("done") else ""))
 
     def add(self):
         try:
@@ -75,6 +78,15 @@ class TaskWindow(ttk.Frame):
             task = self.tasks.pop(number)
             self.refresh()
             self.show(f"Удалена задача: {task['title']}")
+
+    def toggle_done(self):
+        """Отмечает задачу выполненной или снимает отметку."""
+        number = self.selected()
+        if number is not None:
+            task = self.tasks[number]
+            task["done"] = not task.get("done")
+            self.refresh()
+            self.show("Задача выполнена" if task["done"] else "Отметка снята")
 
     def save(self):
         save_tasks(self.path, self.tasks)

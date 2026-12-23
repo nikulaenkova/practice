@@ -18,7 +18,7 @@ def make_task(title, due):
             datetime.strptime(due, DATE_FORMAT)
         except ValueError:
             raise TaskError("Срок нужен в формате ДД.ММ.ГГГГ, например 25.12.2026")
-    return {"title": title, "due": due}
+    return {"title": title, "due": due, "done": False}
 
 
 def save_tasks(path, tasks):
