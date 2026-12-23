@@ -23,6 +23,8 @@ class AppTest(unittest.TestCase):
         """Пустое название не принимается"""
         with self.assertRaises(TaskError):
             make_task("", "")
+        with self.assertRaises(TaskError):
+            make_task("   ", "")
 
     def test_wrong_date(self):
         """Несуществующая дата не принимается"""

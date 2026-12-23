@@ -11,6 +11,7 @@ class TaskError(Exception):
 
 def make_task(title, due):
     """Создаёт задачу. Срок можно не указывать."""
+    title, due = title.strip(), due.strip()
     if not title:
         raise TaskError("Введите название задачи")
     if due:
