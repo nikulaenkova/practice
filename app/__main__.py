@@ -3,6 +3,7 @@ import tkinter as tk
 from pathlib import Path
 
 from app.gui import TaskWindow
+from app.login import LoginWindow
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -10,7 +11,7 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 def main():
     DATA.mkdir(exist_ok=True)
     root = tk.Tk()
-    TaskWindow(root, DATA / "tasks.json")
+    LoginWindow(root, DATA / "user.json", lambda: TaskWindow(root, DATA / "tasks.json"))
     root.mainloop()
 
 
