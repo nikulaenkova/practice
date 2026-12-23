@@ -1,0 +1,48 @@
+"""Запуск: python -m unittest -v"""
+import tempfile
+import unittest
+from pathlib import Path
+
+from app.auth import AuthError, check_user, create_user
+from app.storage import TaskError, load_tasks, make_task, save_tasks
+
+
+class AppTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "file.json"
+
+    def test_save_and_load(self):
+        """Сохранённые задачи читаются без изменений"""
+        tasks = [make_task("Сдать отчёт", "29.12.2026")]
+        save_tasks(self.path, tasks)
+        self.assertEqual(load_tasks(self.path), tasks)
+
+    def test_empty_title(self):
+        """Пустое название не принимается"""
+        with self.assertRaises(TaskError):
+            make_task("", "")
+
+    def test_wrong_date(self):
+        """Несуществующая дата не принимается"""
+        with self.assertRaises(TaskError):
+            make_task("Задача", "31.02.2026")
+
+    def test_wrong_file(self):
+        """Файл не в формате JSON не открывается"""
+        self.path.write_text("просто текст", encoding="utf-8")
+        with self.assertRaises(TaskError):
+            load_tasks(self.path)
+
+    def test_login(self):
+        """Верный пароль подходит, неверный нет, в файле пароля нет"""
+        create_user(self.path, "student", "long-test-value")
+        check_user(self.path, "student", "long-test-value")
+        with self.assertRaises(AuthError):
+            check_user(self.path, "student", "other-value")
+        self.assertNotIn("long-test-value", self.path.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()
