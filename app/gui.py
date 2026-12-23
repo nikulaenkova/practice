@@ -1,0 +1,79 @@
+"""Окно со списком задач."""
+import tkinter as tk
+from tkinter import filedialog, ttk
+
+from app.storage import TaskError, load_tasks, make_task, save_tasks
+
+
+class TaskWindow(ttk.Frame):
+    def __init__(self, root, path):
+        super().__init__(root, padding=12)
+        self.path = path
+        self.tasks = []
+        root.title("Менеджер задач")
+
+        form = ttk.Frame(self)
+        form.pack(fill="x")
+        ttk.Label(form, text="Задача").grid(row=0, column=0, sticky="w")
+        ttk.Label(form, text="Срок (ДД.ММ.ГГГГ)").grid(row=0, column=1, sticky="w", padx=8)
+        self.title_entry = ttk.Entry(form, width=42)
+        self.title_entry.grid(row=1, column=0)
+        self.due_entry = ttk.Entry(form, width=18)
+        self.due_entry.grid(row=1, column=1, padx=8)
+        ttk.Button(form, text="Добавить", command=self.add).grid(row=1, column=2)
+
+        self.table = ttk.Treeview(self, columns=("title", "due"), show="headings", height=9)
+        self.table.heading("title", text="Задача")
+        self.table.heading("due", text="Срок")
+        self.table.column("title", width=370)
+        self.table.column("due", width=110, anchor="center")
+        self.table.pack(fill="both", expand=True, pady=10)
+
+        self.buttons = ttk.Frame(self)
+        self.buttons.pack(fill="x")
+        ttk.Button(self.buttons, text="Открыть файл", command=self.choose_file).pack(side="left")
+        ttk.Button(self.buttons, text="Сохранить", command=self.save).pack(side="left", padx=8)
+
+        self.status = tk.Label(self, anchor="w")
+        self.status.pack(fill="x", pady=(10, 0))
+        self.pack(fill="both", expand=True)
+        if path.exists():
+            self.open_file(path)
+
+    def show(self, text, error=False):
+        self.status.config(text=text, fg="#b00020" if error else "#1b5e20")
+
+    def refresh(self):
+        self.table.delete(*self.table.get_children())
+        for number, task in enumerate(self.tasks):
+            self.table.insert("", "end", iid=number, values=(task["title"], task["due"]))
+
+    def add(self):
+        try:
+            task = make_task(self.title_entry.get(), self.due_entry.get())
+        except TaskError as error:
+            self.show(f"Ошибка: {error}", error=True)
+            return
+        self.tasks.append(task)
+        self.refresh()
+        self.title_entry.delete(0, "end")
+        self.due_entry.delete(0, "end")
+        self.show("Задача добавлена. Не забудьте сохранить")
+
+    def save(self):
+        save_tasks(self.path, self.tasks)
+        self.show(f"Сохранено задач: {len(self.tasks)}")
+
+    def choose_file(self):
+        name = filedialog.askopenfilename(filetypes=[("Файлы задач", "*.json"), ("Все файлы", "*.*")])
+        if name:
+            self.open_file(name)
+
+    def open_file(self, path):
+        try:
+            self.tasks = load_tasks(path)
+        except TaskError as error:
+            self.show(f"Ошибка: {error}", error=True)
+            return
+        self.refresh()
+        self.show(f"Открыто задач: {len(self.tasks)}")
